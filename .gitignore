@@ -1,0 +1,6 @@
+node_modules/
+kartochka/out/
+kartochka/public/voice.*
+kartochka/public/music.wav
+kartochka/public/sfx/
+.DS_Store
