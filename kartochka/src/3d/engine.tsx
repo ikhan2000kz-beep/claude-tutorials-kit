@@ -27,6 +27,8 @@ export type Model = {
   hero: Cam; final: Cam;         // ілмек пен финалдағы камера
   ground: number;                // еденнің биіктігі
   accent: string; bg: [string, string]; ink: string;
+  spread?: number;               // ілмекте бөлшектер қаншалық ашылады (әдепкі 1.2)
+  spin?: number;                 // ұшып келгенде айналуы: 1 — кәдімгі, 0 — айналмайды (үлкен, жазық бөлшекке)
   hook?: number; step?: number; end?: number;   // секунд: ілмек, бір бөлшек, финал
   live?: (o: { root: THREE.Group; part: (i: number) => THREE.Object3D[]; T: number; run: number }) => void; // қосымша қозғалыс (қалақ айналуы т.б.), run: 0..1 — қосылу деңгейі
   sfx?: (t: { final: number; dur: number }) => Sfx[];
@@ -62,8 +64,8 @@ const setCam = (c: THREE.PerspectiveCamera, m: Model, T: number) => {
 const offset = (m: Model, i: number, j: number, T: number): { k: number; spin: number; vis: boolean } => {
   const t = times(m);
   if (T < t.hook) { // ілмек: бөлшектер қабат-қабат ашылып, ауада ілініп тұрады, сосын ұшып кетеді
-    const x = 1 - Math.pow(1 - lin(T, 1.2, 1.9), 3), y = lin(T, t.hook - 0.4, t.hook); return { k: x * (0.1 + 0.2 * i) + y * y * 7, spin: 0, vis: y < 1 }; }
-  const q = T - t.start(i) - j * 0.07;
+    const x = 1 - Math.pow(1 - lin(T, 1.2, 1.9), 3), y = lin(T, t.hook - 0.4, t.hook); return { k: x * (0.1 + ((m.spread ?? 1.2) * i) / Math.max(1, m.parts.length - 1)) + y * y * 7, spin: 0, vis: y < 1 }; }
+  const q = T - t.start(i) - j * Math.min(0.07, 0.42 / m.parts[i].items.length);
   if (q < 0) return { k: 9, spin: 0, vis: false };
   if (q < 0.6) { const e = 1 - Math.pow(1 - q / 0.6, 3); return { k: mix(5, 1, e), spin: (1 - e) * 1.6, vis: true }; }
   if (q < HIT - 0.22) return { k: 1 + Math.sin((q - 0.6) * 7) * 0.03, spin: 0, vis: true };
@@ -101,7 +103,7 @@ const draw = (s: Stage, m: Model, T: number) => {
   m.parts.forEach((p, i) => p.items.forEach((it, j) => {
     const o = offset(m, i, j, T), g = s.objs[i][j];
     g.visible = o.vis; g.position.set(it.at[0] + it.from[0] * o.k, it.at[1] + it.from[1] * o.k, it.at[2] + it.from[2] * o.k);
-    g.rotation.set(o.spin * 0.5, o.spin, o.spin * 0.3);
+    const sp = o.spin * (m.spin ?? 1); g.rotation.set(sp * 0.5, sp, sp * 0.3);
   }));
   const i = Math.floor((T - t.hook) / t.step), q = i >= 0 && i < t.n ? T - t.start(i) - HIT : -1;
   s.ring.visible = q > 0 && q < 0.6; s.ring.scale.setScalar(mix(0.6, 2.3, Math.sqrt(Math.max(0, q) / 0.6)));
@@ -186,7 +188,7 @@ const useFrameTime = () => useCurrentFrame() / useVideoConfig().fps;
 // ---------- бөлшек құрастыруға көмек ----------
 export const std = (color: string, rough = 0.5, metal = 0, x: THREE.MeshPhysicalMaterialParameters = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: rough, metalness: metal, ...x });
 /** бірнеше денені бір топқа жинау */
-export const group = (...o: THREE.Object3D[]) => { const g = new THREE.Group(); g.add(...o); return g; };
+export const group = (...o: THREE.Object3D[]) => { const g = new THREE.Group(); if (o.length) g.add(...o); return g; };
 export const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, at: V3 = [0, 0, 0], rot: V3 = [0, 0, 0]) => { const o = new THREE.Mesh(geo, mat); o.position.set(...at); o.rotation.set(...rot); return o; };
 /** айналма дене: [радиус, биіктік] нүктелері */
 export const lathe = (pts: [number, number][], seg = 64) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
@@ -195,6 +197,23 @@ export const slab = (shape: THREE.Shape, h: number, bevel = 0.02, seg = 5) => {
   const g = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.001, h - bevel * 2), bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: seg, curveSegments: 32 });
   g.rotateX(-Math.PI / 2); g.translate(0, bevel, 0); g.deleteAttribute("uv"); g.deleteAttribute("normal"); return toCreasedNormals(mergeVertices(g, 1e-4), 0.7);
 };
+/** таспа-таяқ: нүктелер бойымен жүретін жалпақ дене. n — сыртқа қараған бағыт, w — ені, th — қалыңдығы (нүкте бойынша өзгере алады) */
+export const strip = (pts: THREE.Vector3[], n: (p: THREE.Vector3, i: number) => THREE.Vector3, w: number | ((u: number) => number), th: number | ((u: number) => number)) => {
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [], L = pts.length - 1, val = (v: number | ((u: number) => number), u: number) => (typeof v === "number" ? v : v(u));
+  let len = 0;
+  // төрт бет бөлек: жиегі айқын көрінсін
+  const ring = pts.map((p, i) => {
+    if (i) len += p.distanceTo(pts[i - 1]);
+    const t = pts[Math.min(L, i + 1)].clone().sub(pts[Math.max(0, i - 1)]).normalize(), up = n(p, i).clone().normalize(), sd = t.clone().cross(up).normalize(), o = sd.clone().cross(t).normalize(), u = i / L, a = val(w, u) / 2, b = val(th, u) / 2;
+    const c = (x: number, y: number) => p.clone().addScaledVector(sd, x * a).addScaledVector(o, y * b);
+    return { c: [c(-1, 1), c(1, 1), c(1, -1), c(-1, -1)], len };
+  });
+  for (let f = 0; f < 4; f++) { const b0 = pos.length / 3; ring.forEach((q) => { const A = q.c[f], B = q.c[(f + 1) % 4]; pos.push(A.x, A.y, A.z, B.x, B.y, B.z); uv.push(q.len, 0, q.len, 1); }); for (let i = 0; i < L; i++) { const k = b0 + i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+  [0, L].forEach((i) => { const b0 = pos.length / 3; ring[i].c.forEach((v) => { pos.push(v.x, v.y, v.z); uv.push(0, 0); }); idx.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3); });
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+};
+/** бір текстураны бірнеше бөлшек ортақ қолдансын: ауыр суретті бір рет сал */
+export const once = <T,>(f: () => T) => { let v: T | undefined; return () => (v ??= f()); };
 /** жазуы/суреті бар текстура */
 export const tex = (w: number, h: number, f: (g: CanvasRenderingContext2D) => void) => {
   const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d")!);
