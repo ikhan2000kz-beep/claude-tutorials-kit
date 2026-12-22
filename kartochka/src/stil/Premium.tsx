@@ -1,0 +1,71 @@
+// ПРЕМИУМ: бір мөлдір әйнек карточка бүкіл видеода пішінін ауыстырып отырады, артында күн мен ай жылжиды.
+import React from "react";
+import { AbsoluteFill, Easing, interpolateColors, useCurrentFrame, useVideoConfig } from "remotion";
+import { Mark, ORDER, Sfx, Sound, Sub, W, WE, lin, mix, ramp, scenePos, win } from "./base";
+
+const F = "Inter, sans-serif", io = Easing.bezier(0.65, 0, 0.2, 1);
+const [h, a, b, c, e] = ORDER;
+const TITLES: Record<string, [string, string]> = { [h]: ["Ерте тұрсаң", "не өзгереді?"], [a]: ["Таң тыныш", "ешкім алаңдатпайды"], [b]: ["+1 сағат", "күн сайын"], [c]: ["Асықпайсың", "күнді өзің бастайсың"], [e]: ["Ертең", "15 минут ерте тұр"] };
+// карточка [x, y, ені, биіктігі, дөңгелегі] және шарлар [x, y, r] — әр сахнада
+const CARD = [[130, 650, 820, 700, 96], [110, 640, 860, 730, 84], [150, 600, 780, 800, 120], [110, 640, 860, 720, 84], [130, 720, 820, 540, 110]];
+const SUN = [[150, 1230, 300], [60, 760, 250], [860, 830, 310], [200, 830, 310], [540, 1010, 420]];
+const MOON = [[880, 760, 230], [860, 1240, 330], [170, 1310, 240], [900, 1330, 230], [930, 1420, 170]];
+const at = (A: number[][], p: number) => { const i = Math.min(A.length - 2, Math.floor(p)), f = p - i; return A[i].map((v, k) => mix(v, A[i + 1][k], f)); };
+
+/** айналмалы цифр (есептегіш сияқты) */
+const Roll: React.FC<{ v: number; size: number; mod?: number }> = ({ v, size, mod = 10 }) => {
+  const n = Math.floor(v), f = v - n, H = size * 1.08, d = (x: number) => ((x % mod) + mod) % mod;
+  return <span style={{ display: "inline-block", height: H, width: size * 0.64, overflow: "hidden", position: "relative", maskImage: "linear-gradient(transparent, #000 16%, #000 84%, transparent)" }}>{[0, 1].map((k) => <span key={k} style={{ position: "absolute", inset: 0, textAlign: "center", lineHeight: `${H}px`, transform: `translateY(${(k - f) * H}px)` }}>{d(n + k)}</span>)}</span>;
+};
+const digits = (m: number) => { // минуттан 4 цифр, ауысуы жатық
+  const u = m % 10, mm = m % 60, carry = (x: number, top: number) => Math.max(0, x - (top - 1));
+  const tens = Math.floor(mm / 10) + carry(u, 10), hr = Math.floor(m / 60) + carry(mm, 60);
+  return [0, hr, tens, u];
+};
+const Time: React.FC<{ m: number; size: number }> = ({ m, size }) => { const d = digits(m); return <div style={{ display: "flex", justifyContent: "center", fontFamily: F, fontWeight: 800, fontSize: size, color: "#fff" }}><Roll v={d[0]} size={size} /><Roll v={d[1]} size={size} /><span style={{ width: size * 0.3, textAlign: "center", lineHeight: `${size}px` }}>:</span><Roll v={d[2]} size={size} mod={6} /><Roll v={d[3]} size={size} /></div>; };
+const Toggle: React.FC<{ p: number; s?: number }> = ({ p, s = 1 }) => <div style={{ width: 150 * s, height: 88 * s, borderRadius: 50 * s, background: interpolateColors(p, [0, 1], ["rgba(255,255,255,0.22)", "#34d56f"]), position: "relative", boxShadow: `0 0 ${50 * p}px rgba(52,213,111,${0.55 * p})` }}><div style={{ position: "absolute", top: 8 * s, left: mix(8, 70, p) * s, width: 72 * s, height: 72 * s, borderRadius: 40 * s, background: "#fff", boxShadow: "0 6px 14px rgba(0,0,0,0.3)" }} /></div>;
+const Row: React.FC<{ children: React.ReactNode; style?: React.CSSProperties }> = ({ children, style }) => <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontFamily: F, fontSize: 48, color: "#fff", ...style }}>{children}</div>;
+const Tile: React.FC<{ c: string; d: string }> = ({ c, d }) => <svg width={96} height={96} viewBox="0 0 96 96"><defs><linearGradient id={`g${c.slice(1)}`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#fff" stopOpacity={0.45} /><stop offset="1" stopColor="#fff" stopOpacity={0} /></linearGradient></defs><rect width={96} height={96} rx={28} fill={c} /><rect width={96} height={96} rx={28} fill={`url(#g${c.slice(1)})`} /><path d={d} fill="none" stroke="#fff" strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" /></svg>;
+const rise = (T: number, t: number, d = 40): React.CSSProperties => { const p = ramp(T, t, 0.8); return { opacity: p, transform: `translateY(${mix(d, 0, p)}px)`, filter: p < 0.99 ? `blur(${mix(12, 0, p)}px)` : undefined }; };
+
+const Alarm: React.FC<{ T: number }> = ({ T }) => { const p = io(lin(T, W(h, 1) - 0.1, WE(h, 3))); return <div style={{ padding: "76px 80px" }}><div style={{ ...rise(T, 0.25), textAlign: "center", fontFamily: F, fontSize: 46, color: "rgba(255,255,255,0.75)" }}>Оятқыш</div><div style={{ ...rise(T, 0.35), marginTop: 34 }}><Time m={mix(420, 360, p)} size={236} /></div><Row style={{ ...rise(T, 0.5), marginTop: 74 }}><span>Күн сайын</span><Toggle p={io(lin(T, WE(h, 3), WE(h, 3) + 0.4))} /></Row></div>; };
+const Quiet: React.FC<{ T: number }> = ({ T }) => { const t = W(a, 3), on = io(lin(T, t - 0.25, t + 0.15)); return <div style={{ padding: "62px 60px" }}><Row style={rise(T, W(a, 0) - 0.1)}><span style={{ display: "flex", alignItems: "center", gap: 30, fontWeight: 800 }}><Tile c="#5d5bff" d="M62 56 A24 24 0 1 1 44 25 A19 19 0 0 0 62 56" />Тыныш режим</span><Toggle p={on} /></Row>
+  {([["#34c759", "Хабарлама", "M26 30h44v30H48L36 71V60H26Z"], ["#ff9f0a", "Қоңырау", "M32 26l9 2 3 13-6 6q5 9 12 12l6-6 13 3 2 9q-4 7-12 6-28-5-33-33 0-8 6-12Z"], ["#ff375f", "Лента", "M28 32h40M28 48h40M28 64h26"]] as const).map(([col, x, d], i) => { const g = lin(T, t + 0.05 + i * 0.13, t + 0.65 + i * 0.13), k = io(g); return <div key={x} style={rise(T, W(a, 0) + 0.12 + i * 0.12)}><Row style={{ justifyContent: "flex-start", gap: 34, height: 128, marginTop: i ? 14 : 38, padding: "0 32px", borderRadius: 44, background: "rgba(255,255,255,0.13)", opacity: 1 - 0.78 * k, transform: `translateX(${k * 26}px) scale(${1 - 0.05 * k})`, filter: k > 0.01 ? `blur(${k * 5}px)` : undefined }}><Tile c={col} d={d} />{x}</Row></div>; })}</div>; };
+const Month: React.FC<{ T: number }> = ({ T }) => { const v = 30 * io(lin(T, W(b, 5) - 0.2, WE(b, 7))), n = Math.round(v), R = 292; return <div style={{ position: "absolute", inset: 0, ...rise(T, W(b, 0)) }}><svg viewBox="-400 -400 800 800" style={{ position: "absolute", inset: 0 }}><defs><linearGradient id="rg" x1="0" y1="1" x2="1" y2="0"><stop stopColor="#ff3d7f" /><stop offset="0.5" stopColor="#ff8a4c" /><stop offset="1" stopColor="#ffd77a" /></linearGradient></defs>
+  {Array.from({ length: 30 }, (_, i) => { const s = (i * 12 - 90 + 2.6) * Math.PI / 180, z = (i * 12 - 90 + 9.4) * Math.PI / 180, g = Math.max(0, Math.min(1, v - i)); return <g key={i} fill="none" strokeWidth={44} strokeLinecap="butt"><path d={`M${R * Math.cos(s)} ${R * Math.sin(s)} A${R} ${R} 0 0 1 ${R * Math.cos(z)} ${R * Math.sin(z)}`} stroke="rgba(255,255,255,0.16)" /><path d={`M${R * Math.cos(s)} ${R * Math.sin(s)} A${R} ${R} 0 0 1 ${R * Math.cos(z)} ${R * Math.sin(z)}`} stroke="url(#rg)" opacity={g} strokeWidth={44 + 14 * Math.sin(Math.PI * g)} /></g>; })}</svg>
+  <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontFamily: F, color: "#fff" }}><div style={{ fontWeight: 800, fontSize: 250, lineHeight: 0.95, letterSpacing: -14, transform: `scale(${1 + 0.07 * Math.sin(Math.PI * lin(T, WE(b, 7), WE(b, 7) + 0.4))})` }}>{n}</div><div style={{ fontSize: 48, opacity: 0.8 }}>сағат / ай</div></div></div>; };
+const Plan: React.FC<{ T: number }> = ({ T }) => <div style={{ padding: "50px 64px" }}>{[["06:00", "Таңғы ас"], ["06:30", "Жоспар"], ["07:00", "Жаттығу"]].map(([t, x], i) => { const s = [W(c, 1), W(c, 2), WE(c, 3) - 0.1][i], p = io(lin(T, s, s + 0.7)); return <div key={x} style={{ ...rise(T, W(c, 0) + i * 0.1), height: 206, display: "flex", flexDirection: "column", justifyContent: "center" }}><Row style={{ fontSize: 56 }}><span style={{ fontWeight: 800 }}>{x}</span><span style={{ opacity: 0.7, fontSize: 46 }}>{t}</span></Row><div style={{ marginTop: 26, height: 22, borderRadius: 11, background: "rgba(255,255,255,0.17)" }}><div style={{ height: 22, width: `${p * 100}%`, minWidth: p > 0 ? 22 : 0, borderRadius: 11, background: "linear-gradient(90deg,#ff3d7f,#ff8a4c,#ffd77a)", boxShadow: `0 0 26px rgba(255,138,76,${0.75 * p})` }} /></div></div>; })}</div>;
+const Final: React.FC<{ T: number }> = ({ T }) => { const p = io(lin(T, W(e, 1) - 0.1, WE(e, 3))), k = WE(e, 6), tap = lin(T, k - 0.1, k + 0.3), ok = io(lin(T, k + 0.05, k + 0.4)); return <div style={{ padding: "58px 70px" }}><div style={rise(T, W(e, 0))}><Time m={mix(420, 405, p)} size={224} /></div><div style={{ ...rise(T, W(e, 1)), marginTop: 44 }}><div style={{ height: 136, borderRadius: 68, display: "grid", placeItems: "center", fontFamily: F, fontWeight: 800, fontSize: 52, color: interpolateColors(ok, [0, 1], ["#17102e", "#ffffff"]), background: interpolateColors(ok, [0, 1], ["#ffffff", "#2fc968"]), transform: `scale(${1 - 0.07 * Math.sin(Math.PI * tap)})`, boxShadow: `0 20px 60px rgba(52,213,111,${0.5 * ok})` }}>{ok > 0.5 ? "Қойылды  ✓" : "Оятқыш қою"}</div></div></div>; };
+const SC = [Alarm, Quiet, Month, Plan, Final];
+
+export const Premium: React.FC = () => {
+  const T = useCurrentFrame() / useVideoConfig().fps, pos = scenePos(T, 0.9), i0 = Math.floor(pos), mv = Math.sin(Math.PI * (pos - i0));
+  const [x, y, w, H, r] = at(CARD, pos), sun = at(SUN, pos), moon = at(MOON, pos), t0 = ramp(T, 0, 1.1);
+  // жарық пен жұмсақ шет — градиентпен (blur мен box-shadow төртбұрышты із қалдырады)
+  const orb = (o: number[], bg: string, glow: string, s: number) => { const R = o[2], G = R * 2.3, k = (0.7 + 0.3 * t0) * (1 + 0.02 * Math.sin(T * 1.7 + s)), m = "radial-gradient(circle closest-side, #000 97%, transparent 100%)"; return <div style={{ position: "absolute", left: o[0] - G + Math.sin(T * 0.7 + s) * 26, top: o[1] - G + Math.cos(T * 0.6 + s) * 30, width: G * 2, height: G * 2, transform: `scale(${k})`, opacity: t0, background: `radial-gradient(circle closest-side, rgba(${glow},0.55) 40%, rgba(${glow},0.3) 54%, rgba(${glow},0.12) 70%, rgba(${glow},0.035) 86%, rgba(${glow},0) 100%)` }}><div style={{ position: "absolute", left: G - R, top: G - R, width: R * 2, height: R * 2, background: bg, maskImage: m, WebkitMaskImage: m }} /></div>; };
+  const sweep = lin(T % 100, win(ORDER[Math.round(pos)])[0] + 0.2, win(ORDER[Math.round(pos)])[0] + 1.5);
+  const k = WE(e, 6);
+  const sfx: Sfx[] = [[0.05, "whoosh", 0.3], [WE(h, 3), "switch", 0.45], [W(a, 3) - 0.1, "switch", 0.45], [WE(b, 7), "ding", 0.3], [W(c, 1), "mouse-click", 0.3], [W(c, 2), "mouse-click", 0.3], [WE(c, 3) - 0.1, "mouse-click", 0.3], [k, "mouse-click", 0.6], [k + 0.2, "ding", 0.4]];
+  ORDER.slice(1).forEach((n) => sfx.push([win(n)[0] - 0.4, "whoosh", 0.28]));
+  for (let v = 1; v < 30; v += 2) sfx.push([mix(W(b, 5), WE(b, 7), v / 30), "mouse-click", 0.1]);
+  return (
+    <AbsoluteFill style={{ background: `linear-gradient(180deg, ${interpolateColors(pos, [0, 2, 4], ["#070716", "#130b2c", "#2a1040"])}, ${interpolateColors(pos, [0, 2, 4], ["#17103a", "#3a1450", "#7a2550"])} 62%, ${interpolateColors(pos, [0, 2, 4], ["#080817", "#120a28", "#2b0f35"])})`, overflow: "hidden" }}>
+      {Array.from({ length: 34 }, (_, i) => <div key={i} style={{ position: "absolute", left: ((i * 317) % 1080) + Math.sin(T * 0.5 + i) * 20, top: ((i * 541 - T * (14 + (i % 5) * 7)) % 1920 + 1920) % 1920, width: 3 + (i % 3) * 2, height: 3 + (i % 3) * 2, borderRadius: 9, background: "#fff", opacity: 0.12 + 0.28 * Math.abs(Math.sin(T * 1.1 + i)) }} />)}
+      {orb(moon, "radial-gradient(circle at 34% 28%, #c4e6ff, #6b7bff 46%, #5a22e6 88%)", "106,92,255", 2)}
+      {orb(sun, "radial-gradient(circle at 34% 28%, #ffe6b8, #ff9a55 38%, #ff3d7f 86%)", "255,106,92", 0)}
+      {ORDER.map((n, i) => { const [s, z] = win(n), out = i === ORDER.length - 1 ? 0 : io(lin(T, z - 0.4, z - 0.02)); if (T < s - 0.1 || out >= 1) return null; const ts = i ? s + 0.12 : 0.1; let q = 0;
+        return <div key={n} style={{ position: "absolute", left: 0, right: 0, top: 250, textAlign: "center", fontFamily: F, color: "#fff", opacity: 1 - out, transform: `translateY(${-70 * out}px)`, filter: out > 0 ? `blur(${out * 14}px)` : undefined }}>
+          <div style={{ fontWeight: 800, fontSize: 142, lineHeight: 1.1, letterSpacing: -7, whiteSpace: "nowrap" }}>{[...TITLES[n][0]].map((ch, j) => { const p = ramp(T, ts + q++ * 0.035, 0.75); return <span key={j} style={{ display: "inline-block", whiteSpace: "pre", opacity: p, transform: `translateY(${mix(80, 0, p)}px)`, filter: p < 0.99 ? `blur(${mix(18, 0, p)}px)` : undefined }}>{ch}</span>; })}</div>
+          <div style={{ ...rise(T, ts + 0.45), fontSize: 66, letterSpacing: -2, color: "rgba(255,255,255,0.8)", marginTop: 14 }}>{TITLES[n][1]}</div></div>; })}
+      <div style={{ position: "absolute", inset: 0, perspective: 1900 }}>
+        <div style={{ position: "absolute", left: x, top: y + Math.sin(T * 1.1) * 9 + mix(240, 0, t0), width: w, height: H, opacity: t0, borderRadius: r, overflow: "hidden", boxSizing: "border-box", background: "linear-gradient(145deg, rgba(255,255,255,0.30), rgba(255,255,255,0.09) 55%, rgba(255,255,255,0.16))", backdropFilter: "blur(38px) saturate(1.35)", border: "2px solid rgba(255,255,255,0.42)", boxShadow: "0 70px 140px rgba(0,0,0,0.5), inset 0 2px 0 rgba(255,255,255,0.65), inset 0 -30px 80px rgba(255,255,255,0.06)", transform: `rotateY(${Math.sin(T * 0.8) * 4.5 + mv * 13 * (i0 % 2 ? 1 : -1)}deg) rotateX(${Math.cos(T * 0.65) * 3 - mv * 5}deg) scale(${1 - 0.07 * mv})` }}>
+          {SC.map((C, i) => { const d = Math.abs(pos - i); if (d >= 0.5) return null; const o = 1 - io(Math.min(1, d * 2.2)); return <div key={i} style={{ position: "absolute", inset: 0, opacity: o, filter: o < 0.99 ? `blur(${(1 - o) * 16}px)` : undefined }}><C T={T} /></div>; })}
+          <div style={{ position: "absolute", top: -200, bottom: -200, width: 190, left: mix(-420, w + 260, sweep), transform: "rotate(18deg)", background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.26), transparent)", opacity: sweep > 0 && sweep < 1 ? 1 : 0 }} />
+        </div>
+      </div>
+      <Sub T={T} top={1520} style={{ fontFamily: F, fontWeight: 400, fontSize: 64, letterSpacing: -1, color: "rgba(255,255,255,0.86)" }} hot={{ fontWeight: 800, color: "#ffc98a" }} />
+      <Mark color="rgba(255,255,255,0.6)" />
+      <Sound sfx={sfx} music={0.5} />
+    </AbsoluteFill>
+  );
+};
