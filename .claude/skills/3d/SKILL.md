@@ -17,7 +17,7 @@ cd kartochka && npm i --no-audit --no-fund && npm i --no-audit --no-fund --save-
 ## 2. Файлдар
 - `engine.tsx` — камера, жарық, көлеңке, ұшып келу, жазулар, дыбыс. **Тиіспе.**
 - `Dron.tsx` — дайын дрон (7 бөлшек). Дрон сұраса — соны ал, қайта жасама.
-- `KiizUi.tsx` — қазақ киіз үйі (10 бөлшек: кереге, есік, шаңырақ, уық, басқұр, ши, туырлық, үзік, бау, түндік). Киіз үй сұраса — соны ал. Оюдың түсі — `OYU`, басқұр мен баудың түсі — `RED`, жазу түсі — `accent`. Бөлшектері көп, рендері ұзақ, ≈ 45–60 мин (пайдаланушыға алдын ала айт), `--timeout=120000` қос.
+- `KiizUi.tsx` — қазақ киіз үйі (10 бөлшек: кереге, есік, шаңырақ, уық, басқұр, ши, туырлық, үзік, бау, түндік). Киіз үй сұраса — соны ал. Оюдың түсі — `OYU`, басқұр мен баудың түсі — `RED`, жазу түсі — `accent`. Бөлшектері көп, рендері ұзақ, ≈ 35–40 мин (пайдаланушыға алдын ала айт), `--timeout=120000` қос.
 - `Burger.tsx` — қабат-қабат жиналатын мысал.
 - `index.tsx` — заттар тізімі (`ALL`).
 
@@ -42,6 +42,7 @@ cd kartochka && npm i --no-audit --no-fund && npm i --no-audit --no-fund --save-
 node tools/3d.mjs Dron ../Раскадровка/dron.jpg            # ≈ 40 сек; уақыт берсең: … 0.7 2.4 7.2
 python3 tools/music.py <ұзақтығы+1>
 npx remotion render src/3d/index.tsx Dron out/dron.mp4 --gl=swangle --crf=20      # ФОНДА, ≈ 5 мин, `--gl=swangle` міндетті
+# киіз үй ұзын (1 мин 41 сек): `--crf=21 --timeout=120000`, әйтпесе файл 100 МБ-тан асып, GitHub-қа салынбайды
 ffmpeg -y -i out/dron.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 192k ../Дайын/dron.mp4   # дыбысын көтеру, міндетті
 npx remotion still src/3d/index.tsx DronCover out/dron-oblozhka.jpg --gl=swangle
 ```

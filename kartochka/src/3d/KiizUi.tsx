@@ -240,14 +240,16 @@ const wrap = (g: O, k: number, b: number, off: number, rise: number) => {
 };
 const tuyAt = [2.1, 0.4, 1.0, 3.0];
 const aTuy = (o: O[], q: number) => o.forEach((g, k) => { const a = tuyAt[k]; g.visible = q > a; wrap(g, k, X(q, a + 0.35, 1), 0.62 * (1 - X(q, a, 1)), 0.25 * (1 - X(q, a, 0.9))); });
-/** үзік: етектен жоғары қарай тартылып жабылады */
-const pull = (g: O, k: number, f: number) => {
-  const m = top(g) as THREE.Mesh, p = m.geometry.getAttribute("position"), uv = m.geometry.getAttribute("uv"), key = String(f); if (m.userData.k === key) return; m.userData.k = key; const B = base(m), hem = UZ(1, 0);
-  for (let i = 0; i < p.count; i++) { const x = B[i * 3], y = B[i * 3 + 1], z = B[i * 3 + 2]; if (f > 0.999) { p.setXYZ(i, x, y, z); continue; }
-    const u = 1 - uv.getY(i), e = X(f * 1.5 - u * 0.5, 0, 1), w = lerp(1 + 0.42 * u, u, e), a = Math.atan2(x, z), [r, yy] = w <= 1 ? UZ(w, a) : [hem[0] + 0.02 * Math.sin((w - 1) * 22), hem[1] - (w - 1) * 1.05]; p.setXYZ(i, Math.sin(a) * (r + k * 0.004), yy + k * 0.004, Math.cos(a) * (r + k * 0.004)); }
+/** киіз есіктің маңдайшасынан асып өткенде сәл көтеріледі, әйтпесе ағаш киізді тесіп шығады */
+const overDoor = (a: number, y: number) => X(-Math.abs(a), -0.44, 0.2) * X(-Math.abs(y - 0.72), -0.13, 0.08);
+/** үзік: етектен жоғары қарай тартылып жабылады; push: 1 — есіктің үстінде көтеріңкі, 0 — орнында */
+const pull = (g: O, k: number, f: number, push: number) => {
+  const m = top(g) as THREE.Mesh, p = m.geometry.getAttribute("position"), uv = m.geometry.getAttribute("uv"), key = `${f}|${push}`; if (m.userData.k === key) return; m.userData.k = key; const B = base(m), hem = UZ(1, 0);
+  for (let i = 0; i < p.count; i++) { const x = B[i * 3], y = B[i * 3 + 1], z = B[i * 3 + 2]; if (f > 0.999) { const h = 1 + (push * 0.05 * overDoor(Math.atan2(x, z), y)) / R; p.setXYZ(i, x * h, y, z * h); continue; }
+    const u = 1 - uv.getY(i), e = X(f * 1.5 - u * 0.5, 0, 1), w = lerp(1 + 0.42 * u, u, e), a = Math.atan2(x, z), [r, yy] = w <= 1 ? UZ(w, a) : [hem[0] + 0.02 * Math.sin((w - 1) * 22), hem[1] - (w - 1) * 1.05], rr = r + k * 0.004 + push * 0.05 * overDoor(a, yy); p.setXYZ(i, Math.sin(a) * rr, yy + k * 0.004, Math.cos(a) * rr); }
   p.needsUpdate = true; m.geometry.computeVertexNormals(); m.geometry.computeBoundingSphere();
 };
-const aUzik = (o: O[], q: number) => { [1, 0].forEach((k, j) => { const a = 0.35 + j * 1.5; o[k].visible = q > a; o[k].position.y = 0; pull(o[k], k, X(q, a + 0.2, 1.9)); }); const e = outX(q, 3.7, 0.7); o[2].visible = q > 3.7; o[2].position.set(0, 0.5 * (1 - e), 0.35 * (1 - e)); };
+const aUzik = (o: O[], q: number) => { [1, 0].forEach((k, j) => { const a = 0.35 + j * 1.5; o[k].visible = q > a; o[k].position.y = 0; pull(o[k], k, X(q, a + 0.2, 1.9), k ? 0 : 1 - X(q, 4, 0.4)); }); const e = outX(q, 3.7, 0.7); o[2].visible = q > 3.7; o[2].position.set(0, 0.5 * (1 - e), 0.35 * (1 - e)); };
 const aBau = ([g]: O[], q: number) => top(g).children.forEach((m, j) => { const x = m as THREE.Mesh, N = x.geometry.index!.count, f = j < 12 ? X(q, 0.5 + (j % 6) * 0.22 + (j > 5 ? 1.5 : 0), 0.9) : X(q, 3.6 + (j - 12) * 0.35, 1.1); x.visible = f > 0; x.geometry.setDrawRange(0, f >= 1 ? N : Math.round(((N - 12) / 24) * f) * 24); });
 const aTun = ([g]: O[], q: number) => top(g).userData.set(X(q, 0.4, 1.9), X(q, 4.4, 1.3), q > 2.5);
 
