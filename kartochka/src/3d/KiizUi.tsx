@@ -30,7 +30,7 @@ const felt = (w: number, h: number, base: string, f?: (g: G) => void) => tex(w, 
   f?.(g); fibers(g, w, h, (w * h) / 260);
 });
 const bump = once(() => rep(tex(512, 512, (g) => { g.fillStyle = "#808080"; g.fillRect(0, 0, 512, 512); fibers(g, 512, 512, 5000); }), 5, 2));
-const feltMat = (map: THREE.Texture) => std("#ffffff", 0.98, 0, { map, bumpMap: bump(), bumpScale: 2.2, side: THREE.DoubleSide, sheen: 0.12, sheenRoughness: 0.9, sheenColor: new THREE.Color("#fff6e4") });
+const feltMat = (map: THREE.Texture) => std("#ffffff", 0.98, 0, { map, bumpMap: bump(), bumpScale: 2.2, side: THREE.DoubleSide });
 /** өрме таспа (терме): ортада ою, екі шетінде жол */
 const woven = (h: number, n: number) => rep(tex(1024, h, (g) => {
   g.fillStyle = RED; g.fillRect(0, 0, 1024, h);
@@ -257,7 +257,7 @@ const from = (f: V3) => (x: { obj: () => THREE.Object3D; at: V3 }) => ({ ...x, f
 const ring = (n: number, r: number) => (x: { obj: () => THREE.Object3D; at: V3 }, i: number) => ({ ...x, from: P(A0 + ((i + 0.5) / n) * SPAN, r, 0).toArray() as V3 });
 const v = (p: THREE.Vector3) => p.toArray() as V3, seq = (n: number, a: number, d: number, f: string, k: number): Sfx[] => [...Array(n)].map((_, i) => [a + i * d, f, k]);
 export const KIIZ_UI: Model = {
-  title: ["Киіз үй қалай", "тігіледі?"], done: ["Киіз үй", "дайын!"], spin: 0, spread: 0.6,
+  title: ["Киіз үй қалай", "тігіледі?"], done: ["Киіз үй", "дайын!"], spin: 0, spread: 0.6, fast: true,
   ground: 0, accent: "#B5321F", ink: "#2b1c12", bg: ["#fbf4e6", "#e4d2b2"],
   hero: c(20, 14, 9.6, 0.95), final: c(-18, 13, 9.4, 0.85),
   hook: 16.4, factAt: 2.8, factDur: 4.4, open: [7.4, 11.4], end: 6,

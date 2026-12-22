@@ -36,6 +36,7 @@ export type Model = {
   hero: Cam; final: Cam;         // ілмек пен финалдағы камера
   ground: number;                // еденнің биіктігі
   accent: string; bg: [string, string]; ink: string;
+  fast?: boolean;                // ағаш, мата, киіз сияқты күңгірт затқа: шағылысуды есептемейді, рендер ≈ 2 есе жылдам (металл, әйнекке қоспа)
   spread?: number;               // ілмекте бөлшектер қаншалық ашылады (әдепкі 1.2)
   spin?: number;                 // ұшып келгенде айналуы: 1 — кәдімгі, 0 — айналмайды (үлкен, жазық бөлшекке)
   hook?: number; step?: number; end?: number;   // секунд: ілмек, бір бөлшек, финал
@@ -93,6 +94,7 @@ const build = (canvas: HTMLCanvasElement, m: Model): Stage => {
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(r);
   scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture; scene.environmentIntensity = 0.75;
+  if (m.fast) { scene.environment = null; scene.add(new THREE.HemisphereLight("#ffffff", "#cdbca6", 2.25)); }
   const key = new THREE.DirectionalLight("#fff4e6", 2.3); key.position.set(2.6, 5.5, 3.2); key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 7; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
   Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 14 });
@@ -248,5 +250,5 @@ export const once = <T,>(f: () => T) => { let v: T | undefined; return () => (v 
 /** жазуы/суреті бар текстура */
 export const tex = (w: number, h: number, f: (g: CanvasRenderingContext2D) => void) => {
   const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d")!);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 };
