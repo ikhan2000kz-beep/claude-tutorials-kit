@@ -1,4 +1,4 @@
-// Раскадровка: node tools/stil.mjs <Premium|Qagaz|Mult|Taqta|Karta> <out.jpg> [t1 t2 ...]  (уақыт берілмесе — әр сахнаның ортасы мен соңы)
+// Раскадровка: node tools/stil.mjs <Premium|Qaryndash|Qagaz|Mult|Taqta|Karta> <out.jpg> [t1 t2 ...]  (уақыт берілмесе — әр сахнаның ортасы мен соңы)
 import { bundle } from "@remotion/bundler";
 import { renderStill, selectComposition, openBrowser } from "@remotion/renderer";
 import { execFileSync } from "node:child_process";
