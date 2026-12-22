@@ -6,3 +6,4 @@ for s in whoosh whip page-turn switch mouse-click ding shutter-modern; do
   [ -f public/sfx/$s.wav ] || curl -sfL -o public/sfx/$s.wav https://remotion.media/$s.wav || echo "⚠️ $s.wav жүктелмеді (дыбыссыз жалғасады)"
 done
 python3 tools/music.py 75
+python3 tools/marker.py

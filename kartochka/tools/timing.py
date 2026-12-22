@@ -1,11 +1,14 @@
 """script.txt -> src/timing.json
   python3 tools/timing.py            # бағалау (дауыс жоқ кезде)
   python3 tools/timing.py voice.m4a  # дауыстан whisper арқылы нақты уақыт
+
+Орта айнымалылары (стильдер үшін): SCRIPT=stil/script.txt OUT=src/stil/timing.json
+  PACE=1.3 — бағалауда баяуырақ оқу, GAP=1.2 — сахна арасындағы үзіліс (сек)
 """
-import json, re, sys, difflib, pathlib
+import json, os, re, sys, difflib, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
 lines = []
-for raw in (root / "script.txt").read_text(encoding="utf-8").splitlines():
+for raw in (root / os.environ.get("SCRIPT", "script.txt")).read_text(encoding="utf-8").splitlines():
     raw = raw.strip()
     if not raw or raw.startswith("#"):
         continue
@@ -66,17 +69,18 @@ if len(sys.argv) > 1:
     total = heard[-1][2] + 1.2 if heard else flat[-1]["e"] + 1.2
 else:
     t = 0.4
-    for l in lines:
+    pace, gap = float(os.environ.get("PACE", 1)), float(os.environ.get("GAP", 0))
+    for li, l in enumerate(lines):
         for w in l["words"]:
-            d = 0.14 + 0.048 * len(w["w"])
+            d = (0.14 + 0.048 * len(w["w"])) * pace
             w["s"], w["e"] = round(t, 3), round(t + d, 3)
             t += d + 0.03
-        t += 0.25
+        t += 0.25 + (gap if li + 1 == len(lines) or lines[li + 1]["scene"] != l["scene"] else 0)
     total = t + 1.2
 for w in flat:
     w["s"], w["e"] = round(w["s"], 3), round(w["e"], 3)
 for l in lines:
     l["s"], l["e"] = l["words"][0]["s"], l["words"][-1]["e"]
 out = {"duration": round(total, 2), "voice": len(sys.argv) > 1, "lines": lines}
-(root / "src" / "timing.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+(root / os.environ.get("OUT", "src/timing.json")).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
 print("duration", out["duration"], "lines", len(lines))

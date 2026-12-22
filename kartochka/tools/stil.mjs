@@ -1,0 +1,20 @@
+// Раскадровка: node tools/stil.mjs <Karta|Taqta|Mult> <out.jpg> [t1 t2 ...]  (уақыт берілмесе — әр сахнаның ортасы мен соңы)
+import { bundle } from "@remotion/bundler";
+import { renderStill, selectComposition, openBrowser } from "@remotion/renderer";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const [id, out, ...ts] = process.argv.slice(2);
+const tm = JSON.parse(fs.readFileSync(path.join(root, "src/stil/timing.json"), "utf8"));
+const order = [...new Set(tm.lines.map((l) => l.scene))], start = (s) => tm.lines.find((l) => l.scene === s).s;
+const times = ts.length ? ts.map(Number) : order.flatMap((s, i) => { const a = start(s), b = i + 1 < order.length ? start(order[i + 1]) - 0.85 : tm.duration - 0.3; return [a + (b - a) * 0.45, b]; });
+const serveUrl = await bundle({ entryPoint: path.join(root, "src/stil/index.tsx") });
+const composition = await selectComposition({ serveUrl, id }), puppeteerInstance = await openBrowser("chrome");
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "st-")), files = times.map((_, i) => path.join(tmp, `${i}.png`)), q = [...times.keys()];
+await Promise.all([0, 1, 2].map(async () => { while (q.length) { const i = q.shift(); await renderStill({ composition, serveUrl, puppeteerInstance, output: files[i], frame: Math.min(composition.durationInFrames - 1, Math.round(times[i] * 30)), scale: 0.4 }); } }));
+await puppeteerInstance.close({ silent: true });
+const n = files.length, cols = Math.min(5, n);
+const f = files.map((_, i) => `[${i}:v]drawtext=text='${i + 1}':x=14:y=14:fontsize=34:fontcolor=white:box=1:boxcolor=0x000000AA:boxborderw=9,pad=iw+12:ih+12:6:6:color=white[v${i}]`).join(";");
+const lay = files.map((_, i) => `${(i % cols) * 444}_${Math.floor(i / cols) * 780}`).join("|");
+execFileSync("ffmpeg", ["-v", "error", "-y", ...files.flatMap((x) => ["-i", x]), "-filter_complex", n > 1 ? `${f};${files.map((_, i) => `[v${i}]`).join("")}xstack=inputs=${n}:layout=${lay}:fill=white` : f.replace("[v0]", ""), "-frames:v", "1", "-q:v", "3", out]);
+console.log(out);
