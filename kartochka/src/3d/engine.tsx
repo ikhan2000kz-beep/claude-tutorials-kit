@@ -42,6 +42,7 @@ export type Model = {
   hook?: number; step?: number; end?: number;   // секунд: ілмек, бір бөлшек, финал
   live?: (o: { root: THREE.Group; part: (i: number) => THREE.Object3D[]; T: number; run: number }) => void; // қосымша қозғалыс (қалақ айналуы т.б.), run: 0..1 — қосылу деңгейі
   sfx?: (t: { final: number; dur: number }) => Sfx[];
+  sfxTrack?: string;        // дайын дыбыс жолы (public/ ішінде): болса, бөлек дыбыстардың орнына осы ойнайды, уақыттары модельге дәл сай болуы керек
 };
 export type Sfx = [number, string, number];
 
@@ -193,7 +194,7 @@ const Big: React.FC<{ T: number; a: number; b: number; l: [string, string]; m: M
 export const Assembly: React.FC<{ m: Model; still?: boolean }> = ({ m, still }) => {
   const { fps } = useVideoConfig(), now = useFrameTime(), T = still ? 0.6 : now, t = times(m);
   const n = m.parts.filter((p, i) => T >= t.start(i) + (p.anim ? p.done ?? 1 : HIT)).length, last = n ? t.start(n - 1) + (m.parts[n - 1].anim ? m.parts[n - 1].done ?? 1 : HIT) : 0;
-  const sfx: Sfx[] = [
+  const sfx: Sfx[] = m.sfxTrack ? [] : [
     [(m.open?.[0] ?? 1.2) - 0.05, "whoosh", 0.45], ...(m.facts ?? []).map((_, j): Sfx => [(m.factAt ?? 3) + j * (m.factDur ?? 4), "whoosh", 0.22]), [t.hook - 0.45, "whip", 0.45],
     ...m.parts.flatMap((p, i): Sfx[] => p.sfx ? p.sfx.map(([q, f, v]): Sfx => [t.start(i) + q, f, v]) : [[t.start(i), "whoosh", 0.32], [t.start(i) + HIT - 0.03, "snap", 0.75]]),
     [t.final + 0.2, "ding", 0.4], ...(m.sfx?.({ final: t.final, dur: t.dur }) ?? []),
@@ -211,6 +212,7 @@ export const Assembly: React.FC<{ m: Model; still?: boolean }> = ({ m, still }) 
       </div>
       {INSTAGRAM ? <div style={{ position: "absolute", left: 0, right: 0, top: 1690, textAlign: "center", fontSize: 38, fontWeight: 600, color: "#77777c" }}>{INSTAGRAM}</div> : null}
       {still ? null : <Audio src={staticFile("music.wav")} volume={(f) => 0.42 * Math.min(1, Math.max(0, (t.dur - f / fps) / 1.2))} />}
+      {still || !m.sfxTrack ? null : <Audio src={staticFile(m.sfxTrack)} volume={0.95} />}
       {still ? null : sfx.map(([s, f, v], i) => <Sequence key={i} from={Math.max(0, Math.round(s * fps))} durationInFrames={Math.round((f === "motor" ? 5 : 1.6) * fps)} layout="none"><Audio src={staticFile(`sfx/${f}.wav`)} volume={v} /></Sequence>)}
     </AbsoluteFill>
   );

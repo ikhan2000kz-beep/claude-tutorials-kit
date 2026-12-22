@@ -259,7 +259,7 @@ const from = (f: V3) => (x: { obj: () => THREE.Object3D; at: V3 }) => ({ ...x, f
 const ring = (n: number, r: number) => (x: { obj: () => THREE.Object3D; at: V3 }, i: number) => ({ ...x, from: P(A0 + ((i + 0.5) / n) * SPAN, r, 0).toArray() as V3 });
 const v = (p: THREE.Vector3) => p.toArray() as V3, seq = (n: number, a: number, d: number, f: string, k: number): Sfx[] => [...Array(n)].map((_, i) => [a + i * d, f, k]);
 export const KIIZ_UI: Model = {
-  title: ["Киіз үй қалай", "тігіледі?"], done: ["Киіз үй", "дайын!"], spin: 0, spread: 0.6, fast: true,
+  title: ["Киіз үй қалай", "тігіледі?"], done: ["Киіз үй", "дайын!"], spin: 0, spread: 0.6, fast: true, sfxTrack: "foley/kiiz-ui.mp3",
   ground: 0, accent: "#B5321F", ink: "#2b1c12", bg: ["#fbf4e6", "#e4d2b2"],
   hero: c(20, 14, 9.6, 0.95), final: c(-18, 13, 9.4, 0.85),
   hook: 16.4, factAt: 2.8, factDur: 4.4, open: [7.4, 11.4], end: 6,
