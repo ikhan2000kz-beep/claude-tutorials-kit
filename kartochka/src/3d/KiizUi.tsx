@@ -7,7 +7,8 @@ import { oyuRow } from "./oyu";
 
 const R = 1.1, KH = 0.68, HS = 1.36, SR = 0.27;       // радиус, кереге биіктігі, шаңырақ биіктігі мен радиусы
 const DOOR = 0.175, TAU = Math.PI * 2;                 // есік саңылауының жартысы (рад)
-const RED = "#A8261C";
+const RED = "#A8261C";                                 // басқұр, ши, баулардың қызылы
+const OYU = "#A8261C";                                 // киіздегі оюлардың түсі: «оюды көк қыл» десе — осыны ауыстыр
 type G = CanvasRenderingContext2D;
 const P = (a: number, r: number, y: number) => new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r);
 const out = (p: THREE.Vector3) => new THREE.Vector3(p.x, 0, p.z);
@@ -131,18 +132,18 @@ const shi = (k: number) => () => {
 };
 
 // 7. Туырлық: 4 киіз, төменгі және жоғарғы жиегінде ою; есіктің түрулі киізі
-const tuyT = once(() => rep(felt(2048, 512, "#ddd0b4", (g) => { [[352, 128], [62, 128]].forEach(([y, h]) => { g.fillStyle = RED; g.fillRect(0, y - 12, 2048, 5); g.fillRect(0, y + h + 7, 2048, 5); oyuRow(g, y, h, 2048, RED); }); }), 1));
+const tuyT = once(() => rep(felt(2048, 512, "#ddd0b4", (g) => { [[352, 128], [62, 128]].forEach(([y, h]) => { g.fillStyle = OYU; g.fillRect(0, y - 12, 2048, 5); g.fillRect(0, y + h + 7, 2048, 5); oyuRow(g, y, h, 2048, OYU); }); }), 1));
 const tuyrlyq = (k: number) => () => {
   const t = tuyT();
   const h = (SPAN + 0.06) / 4, a0 = A0 - 0.03 + k * h, a1 = a0 + h + (k < 3 ? 0.035 : 0), y1 = KH + 0.01, ed = (a: number) => Math.exp(-(((a - A0) / 0.05) ** 2)) + Math.exp(-(((a - TAU + A0) / 0.05) ** 2));
   const g = group(mesh(shell(a0, a1, (v, a) => { const y = v * y1, gr = [0.2, 0.46].reduce((s, b) => s + Math.exp(-(((y - b) / 0.03) ** 2)), 0); return [wallR(y) + 0.052 - 0.006 * ed(a) - 0.02 * v ** 8 + 0.004 * Math.sin(a * 26) * (1 - v * 0.6) + (k % 2) * 0.006 - 0.007 * gr + 0.012 * (1 - v) ** 4, y]; }, 28, 4), feltMat(t)));
-  if (!k) { const f = feltMat(felt(256, 256, "#d6c8a8")); g.add(mesh(new THREE.CylinderGeometry(0.043, 0.043, 2 * DX + 0.12, 32), f, [0, KH + 0.075, DZ + 0.115], [0, 0, Math.PI / 2])); [-1, 1].forEach((d) => { g.add(mesh(new THREE.TorusGeometry(0.0455, 0.005, 8, 32), std(RED, 0.8), [d * 0.12, KH + 0.075, DZ + 0.115], [0, Math.PI / 2, 0])); g.add(mesh(new THREE.TorusGeometry(0.024, 0.005, 6, 40), std("#c9ab77", 0.9), [d * (DX + 0.0605), KH + 0.075, DZ + 0.115], [0, Math.PI / 2, 0])); }); }
+  if (!k) { const f = feltMat(felt(256, 256, "#d6c8a8")); g.add(mesh(new THREE.CylinderGeometry(0.043, 0.043, 2 * DX + 0.12, 32), f, [0, KH + 0.075, DZ + 0.115], [0, 0, Math.PI / 2])); [-1, 1].forEach((d) => { g.add(mesh(new THREE.TorusGeometry(0.0455, 0.005, 8, 32), std(OYU, 0.8), [d * 0.12, KH + 0.075, DZ + 0.115], [0, Math.PI / 2, 0])); g.add(mesh(new THREE.TorusGeometry(0.024, 0.005, 6, 40), std("#c9ab77", 0.9), [d * (DX + 0.0605), KH + 0.075, DZ + 0.115], [0, Math.PI / 2, 0])); }); }
   return g;
 };
 
 // 8. Үзік: екі бөлік, уықтың ізі сәл білінеді, етегі туырлықты жауып тұрады
 const UZ = (u: number, a: number): [number, number] => { const [r, y] = roof(0.05 + u * 0.9, 0.03); return [r + 0.058 * u ** 5, y - 0.0045 * (0.5 - 0.5 * Math.cos(a * 60)) * Math.sin(Math.PI * u) - 0.012 * u ** 8]; };
-const uzT = once(() => rep(felt(2048, 1024, "#e0d4ba", (g) => { g.fillStyle = RED; g.fillRect(0, 996, 2048, 8); for (let x = 0; x < 2048; x += 32) { g.beginPath(); g.moveTo(x, 992); g.lineTo(x + 16, 962); g.lineTo(x + 32, 992); g.fill(); } oyuRow(g, 806, 120, 2048, RED); g.fillRect(0, 942, 2048, 5); g.fillRect(0, 790, 2048, 5); g.fillStyle = "rgba(90,70,45,.25)"; for (let y = 0; y < 780; y += 22) g.fillRect(1022, y, 3, 12); }), 1));
+const uzT = once(() => rep(felt(2048, 1024, "#e0d4ba", (g) => { g.fillStyle = OYU; g.fillRect(0, 996, 2048, 8); for (let x = 0; x < 2048; x += 32) { g.beginPath(); g.moveTo(x, 992); g.lineTo(x + 16, 962); g.lineTo(x + 32, 992); g.fill(); } oyuRow(g, 806, 120, 2048, OYU); g.fillRect(0, 942, 2048, 5); g.fillRect(0, 790, 2048, 5); g.fillStyle = "rgba(90,70,45,.25)"; for (let y = 0; y < 780; y += 22) g.fillRect(1022, y, 3, 12); }), 1));
 const uzik = (k: number) => () => {
   const t = uzT();
   return mesh(shell(k * Math.PI - Math.PI / 2 - 0.02, k * Math.PI + Math.PI / 2 + 0.02, (v, a) => { const [r, y] = UZ(1 - v, a); return [r + k * 0.004, y + k * 0.004]; }, 40, 4), feltMat(t));
@@ -158,7 +159,7 @@ const bau = () => {
 
 // 10. Түндік: төрт бұрышты киіз, алдыңғы жағы түріліп қойылған — жарық түсіп, түтін шығады
 const tundik = () => {
-  const t = felt(1024, 1024, "#d9ccb0", (g) => { g.strokeStyle = RED; g.lineWidth = 12; g.strokeRect(26, 26, 972, 972); g.lineWidth = 5; g.strokeRect(50, 50, 924, 924); oyuRow(g, 70, 110, 1024, RED); });
+  const t = felt(1024, 1024, "#d9ccb0", (g) => { g.strokeStyle = OYU; g.lineWidth = 12; g.strokeRect(26, 26, 972, 972); g.lineWidth = 5; g.strokeRect(50, 50, 924, 924); oyuRow(g, 70, 110, 1024, OYU); });
   const W = 0.92, top = (r: number) => (r < SR + 0.03 ? HS + 0.05 + 0.12 * (1 - (r / (SR + 0.03)) ** 2) : 0);
   const Y = (x: number, z: number) => { const r = Math.hypot(x, z); if (r < SR + 0.03) return top(r); let lo = 0, hi = 1; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (UZ(m, 0)[0] < r) lo = m; else hi = m; } return Math.max(HS + 0.05 - (r - SR - 0.03) * 1.1, UZ(lo, 0)[1] + 0.02); };
   const sheet = (z0: number, z1: number, lift: number) => { const n = 40, pg = new THREE.PlaneGeometry(1, 1, n, n), p = pg.getAttribute("position"); for (let i = 0; i < p.count; i++) { const x = p.getX(i) * W, z = lerp(z0, z1, p.getY(i) + 0.5); p.setXYZ(i, x, Y(x, z) + lift + 0.004 * Math.sin(x * 40), z); } pg.computeVertexNormals(); return pg; };
