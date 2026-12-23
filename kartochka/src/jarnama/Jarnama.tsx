@@ -1,30 +1,32 @@
 import React from "react";
 import { AbsoluteFill, Audio, Easing, Img, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { FONT } from "../ui";
-import timing from "./timing.json";
-import { AD, Shot } from "./data";
+import { Uy3D, spot } from "../uy/Uy3D";
+import { Ad, Shot, Timing } from "./types";
 
-// Фотодан жарнама: әр фото — бір кадр, камера қозғалады, ауысулар музыканың соққысына түседі. Мазмұны data.ts ішінде.
+// Фотодан жарнама: әр фото — бір кадр, камера қозғалады, ауысулар музыканың соққысына түседі. Мазмұны data.ts ішінде. Фотоның орнына 3D үй де тұра алады (src/uy).
 export const BEAT = 0.6;
-type Ln = { scene: string; s: number; e: number; words: { w: string; b: boolean; s: number; e: number }[] };
-const LINES = (timing as { lines: Ln[] }).lines, VOICE = (timing as { voice: boolean }).voice;
-const S = AD.shots.map((s) => ({ ...s, a: 0, z: 0 }));
-S.reduce((t, s, i) => { // дауыс болса, кадрдың басы дауысқа байланады: script.txt ішіндегі [1], [2] … — кадр нөмірі
-  const l = VOICE ? LINES.filter((x) => x.scene === String(i + 1)) : [], n = VOICE ? LINES.find((x) => Number(x.scene) > i + 1) : null;
-  s.a = t; s.z = l.length ? (n ? n.s - 0.2 : l[l.length - 1].e + 1.6) : t + s.beats * BEAT; return s.z;
-}, 0);
-export const DUR = S[S.length - 1].z;
-export const CUTS = S.map((s) => s.a);
-
 const lin = (t: number, a: number, b: number) => interpolate(t, [a, b], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 const out = (t: number, a: number, d: number) => Easing.bezier(0.16, 1, 0.3, 1)(lin(t, a, a + d));
 const io = (t: number, a: number, d: number) => Easing.bezier(0.76, 0, 0.24, 1)(lin(t, a, a + d));
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
+export const film = (AD: Ad, timing: Timing) => {
+const LINES = timing.lines, VOICE = timing.voice;
+type Ln = Timing["lines"][0];
+const S = AD.shots.map((s) => ({ ...s, a: 0, z: 0 }));
+S.reduce((t, s, i) => { // дауыс болса, кадрдың басы дауысқа байланады: script.txt ішіндегі [1], [2] … — кадр нөмірі
+  const l = VOICE ? LINES.filter((x) => x.scene === String(i + 1)) : [], n = VOICE ? LINES.find((x) => Number(x.scene) > i + 1) : null;
+  s.a = t; s.z = l.length ? (n ? n.s - 0.2 : l[l.length - 1].e + 1.6) : t + s.beats * BEAT; return s.z;
+}, 0);
+const DUR = S[S.length - 1].z;
+const CUTS = S.map((s) => s.a);
+
 // ---------- фото мен камера ----------
 const Media: React.FC<{ s: Shot; t0: number; style?: React.CSSProperties }> = ({ s, t0, style }) => {
   const { fps } = useVideoConfig(), st: React.CSSProperties = { width: "100%", height: "100%", objectFit: "cover", objectPosition: s.pos ?? "50% 50%", display: "block", ...style };
-  return s.img.endsWith(".mp4") ? <Sequence from={Math.max(0, Math.round(t0 * fps))} layout="none"><OffthreadVideo muted src={staticFile(s.img)} style={st} /></Sequence> : <Img src={staticFile(s.img)} style={st} />;
+  const img = s.img ?? "";
+  return img.endsWith(".mp4") ? <Sequence from={Math.max(0, Math.round(t0 * fps))} layout="none"><OffthreadVideo muted src={staticFile(img)} style={st} /></Sequence> : <Img src={staticFile(img)} style={st} />;
 };
 const cam = (s: Shot, k: number) => {
   const m = s.move ?? "in", x = m === "left" ? mix(70, -70, k) : m === "right" ? mix(-70, 70, k) : 0, y = m === "up" ? mix(-90, 70, k) : m === "down" ? mix(70, -90, k) : mix(16, -16, k);
@@ -34,6 +36,7 @@ const cam = (s: Shot, k: number) => {
 };
 const Photo: React.FC<{ s: (typeof S)[0]; T: number }> = ({ s, T }) => {
   const k = lin(T, s.a - 0.3, s.z + 0.3), c = cam(s, k), a = Math.max(0, s.a - 0.3);
+  if (s.view && AD.house) return <AbsoluteFill style={{ background: AD.ink }}><Uy3D house={AD.house} view={s.view} t={T - s.a} p={lin(T, s.a, s.z)} /></AbsoluteFill>;
   if (s.fit === "card") return (
     <AbsoluteFill style={{ background: AD.ink }}>
       <Media s={s} t0={a} style={{ filter: "blur(38px) brightness(.62)", transform: "scale(1.25)" }} />
@@ -76,8 +79,8 @@ const Bar: React.FC<{ T: number; at: number; w?: number }> = ({ T, at, w = 130 }
 
 const LOW = VOICE ? 440 : 340;   // жазу астынан қанша жоғары: төменгі 300 px-ті Instagram батырмалары жабады; дауыс болса, субтитрге орын
 const Pin: React.FC<{ s: (typeof S)[0]; T: number }> = ({ s, T }) => {
-  if (!s.pin) return null;
-  const k = lin(T, s.a - 0.3, s.z + 0.3), [x, y] = cam(s, k).at(...s.pin);
+  const p3 = s.view && AD.house ? spot(AD.house, s.view, lin(T, s.a, s.z)) : null; if (!s.pin && !p3) return null;
+  const k = lin(T, s.a - 0.3, s.z + 0.3), [x, y] = p3 ?? cam(s, k).at(...s.pin!);
   const o = out(T, s.a + 0.5, 0.45), l = io(T, s.a + 0.6, 0.5), y1 = 1920 - LOW - (s.small ? 80 : 0) - (s.text ?? []).length * fit((s.text ?? []).join("\n"), 140) * 1.02 - 92, r = ((T - s.a) % 1.2) / 1.2;
   return (
     <svg width={1080} height={1920} style={{ position: "absolute", inset: 0 }}>
@@ -92,7 +95,7 @@ const Words: React.FC<{ s: (typeof S)[0]; i: number; T: number }> = ({ s, i, T }
   const a = s.a + 0.12, t = s.text ?? [], j = t.join("\n"), low = LOW;
   if (s.kind === "hook") return <div style={{ position: "absolute", left: 70, right: 50, bottom: low + 40 }}><Bar T={T} at={a} /><div style={{ height: 34 }} /><Big T={T} at={a + 0.1} lines={t} size={fit(j, 150)} />{s.small ? <Small T={T} at={a + 0.6} style={{ marginTop: 26 }}>{s.small}</Small> : null}</div>;
   if (s.kind === "name") {
-    const z = Math.min(300, 960 / (AD.brand.length * 0.68));
+    const z = Math.min(300, 960 / (AD.brand.length * 0.73));
     return (
       <div style={{ position: "absolute", left: 40, right: 40, top: 300, textAlign: "center" }}>
         <div style={{ fontSize: z, fontWeight: 900, letterSpacing: -z * 0.03, lineHeight: 1, display: "flex", justifyContent: "center" }}>
@@ -106,7 +109,7 @@ const Words: React.FC<{ s: (typeof S)[0]; i: number; T: number }> = ({ s, i, T }
     const n = S.slice(0, i + 1).filter((q) => q.kind === "benefit").length;
     return (
       <div style={{ position: "absolute", left: 70, right: 50, bottom: low }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 22, marginBottom: 20 }}><Small T={T} at={a} style={{ fontSize: 44, fontWeight: 800, color: AD.accent }}>{`0${n}`}</Small><Bar T={T} at={a + 0.1} w={90} /></div>
+        <div style={{ display: "flex", alignItems: "center", gap: 22, marginBottom: 20 }}><Small T={T} at={a} style={{ fontSize: 44, fontWeight: 800, color: "#fff", textShadow: "0 2px 16px rgba(8,12,22,.7)" }}>{`0${n}`}</Small><Bar T={T} at={a + 0.1} w={90} /></div>
         <Big T={T} at={a + 0.1} lines={t} size={fit(j, 140)} />{s.small ? <Small T={T} at={a + 0.45} style={{ marginTop: 22 }}>{s.small}</Small> : null}
       </div>
     );
@@ -163,11 +166,12 @@ const Sub: React.FC<{ T: number }> = ({ T }) => {
   return c ? <div style={{ position: "absolute", left: 60, right: 60, bottom: 325, textAlign: "center", fontSize: 50, fontWeight: 700, textShadow: "0 4px 22px rgba(0,0,0,.8)" }}>{c.map((w, i) => <span key={i} style={{ opacity: T >= w.s - 0.05 ? 1 : 0.4, color: T >= w.s - 0.05 && T < w.e + 0.05 ? AD.accent : "#fff" }}>{w.w} </span>)}</div> : null;
 };
 
-export const Jarnama: React.FC = () => {
+const Film: React.FC = () => {
   const { fps } = useVideoConfig(), T = useCurrentFrame() / fps;
   const sfx: [number, string, number][] = [
     ...CUTS.slice(1).map((c, i): [number, string, number] => [c - 0.28, i % 2 ? "whip" : "whoosh", 0.42]),
-    ...S.filter((s) => s.pin).map((s): [number, string, number] => [s.a + 0.5, "switch", 0.32]),
+    ...S.filter((s) => s.kind === "benefit" && (s.pin || s.view)).map((s): [number, string, number] => [s.a + 0.5, "switch", 0.32]),
+    ...S.filter((s) => s.view === "build").flatMap((s) => [0.45, 0.78, 1.1, 1.42, 1.75, 2.05, 2.4].map((q, i): [number, string, number] => [s.a + q, i % 2 ? "snap" : "marker", 0.34])),
     ...S.filter((s) => s.kind === "numbers").flatMap((s) => (s.items ?? []).map((_, q): [number, string, number] => [s.a + 0.22 + q * BEAT * 0.75, "switch", 0.4])),
     ...S.filter((s) => s.kind === "price" || s.kind === "cta").map((s): [number, string, number] => [s.a + (s.kind === "price" ? 0.5 : 0.9), "ding", 0.3]),
   ];
@@ -184,7 +188,9 @@ export const Jarnama: React.FC = () => {
   );
 };
 /** обложка: бірінші фото + ілмек жазу */
-export const JarnamaCover: React.FC = () => {
-  const s = S[0];
-  return <AbsoluteFill style={{ background: AD.ink, color: "#fff", fontFamily: FONT, overflow: "hidden" }}><Photo s={s} T={s.a + 1} /><Shade s={s} T={s.a - 1} a={s.a} /><div style={{ position: "absolute", top: 250, left: 60, right: 60, textAlign: "center", fontSize: 76, fontWeight: 900, letterSpacing: 3 }}>{AD.brand}</div><Words s={s} i={0} T={s.a + 4} /></AbsoluteFill>;
+const Cover: React.FC = () => {
+  const s = S[0], b = S.find((x) => x.view === "build"); // 3D үйдің обложкасы: аспан фонында ірі аты
+  return <AbsoluteFill style={{ background: AD.ink, color: "#fff", fontFamily: FONT, overflow: "hidden" }}>{b ? <Photo s={b} T={b.a + 3.2} /> : <Photo s={s} T={s.a + 1} />}<Shade s={s} T={s.a - 1} a={s.a} /><div style={{ position: "absolute", top: b ? 300 : 250, left: 60, right: 60, textAlign: "center", fontSize: b ? Math.min(200, 960 / (AD.brand.length * 0.73)) : 76, fontWeight: 900, letterSpacing: b ? -4 : 3, textShadow: "0 8px 40px rgba(8,14,30,.45)" }}>{AD.brand}</div><Words s={s} i={0} T={s.a + 4} /></AbsoluteFill>;
+};
+return { Film, Cover, DUR, CUTS };
 };
