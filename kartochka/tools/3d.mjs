@@ -1,4 +1,4 @@
-// 3D раскадровка: node tools/3d.mjs <Dron|Burger|…> <out.jpg> [t1 t2 ...]   (уақыт берілмесе — 10 негізгі кадр)
+// 3D раскадровка: node tools/3d.mjs <KiizUi|…> <out.jpg> [t1 t2 ...]   (уақыт берілмесе — 10 негізгі кадр)
 import { bundle } from "@remotion/bundler";
 import { renderStill, selectComposition, openBrowser } from "@remotion/renderer";
 import { execFileSync } from "node:child_process";

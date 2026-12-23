@@ -6,7 +6,7 @@ import { BURGER } from "./Burger";
 import { KIIZ_UI } from "./KiizUi";
 
 // ← жаңа зат: файлын import жасап, осы тізімге қос
-const ALL = ([["Dron", DRON], ["Burger", BURGER], ["KiizUi", KIIZ_UI]] as [string, Model][]).map(([id, m]) => ({
+const ALL = ([["KiizUi", KIIZ_UI], ["Dron", DRON], ["Burger", BURGER]] as [string, Model][]).map(([id, m]) => ({
   id, frames: Math.round(times(m).dur * 30), film: () => <Assembly m={m} />, cover: () => <Assembly m={m} still />,
 }));
 registerRoot(() => (
