@@ -24,15 +24,16 @@ for b in range(int(dur / bar) + 1):
     if full:
         for k in range(4):
             if end and k: break
-            add(kick, t0 + k * bt, .62); i = int((t0 + k * bt) * SR); L = int(.3 * SR); j = min(n, i + L)
+            add(kick, t0 + k * bt, .4); i = int((t0 + k * bt) * SR); L = int(.3 * SR); j = min(n, i + L)
             if i < n: duck[i:j] = np.minimum(duck[i:j], .42 + .58 * np.linspace(0, 1, L)[: j - i] ** .7)
             if k % 2: add(clap, t0 + k * bt, .3, 0, .35)
             for q in (.5,) + ((.25, .75) if peak else ()): add(hat, t0 + (k + q) * bt, .13, .3, .1)
-        for k in (0, .75, 1.5, 2.5, 3.25): t = T(.4); add(np.tanh(1.8 * np.sin(2 * np.pi * hz(root) * t)) * np.minimum(1, t / .008) * np.exp(-t * 4), t0 + k * bt, .27)
+        for k in (0, .75, 1.5, 2.5, 3.25): t = T(.4); add(np.tanh(1.8 * np.sin(2 * np.pi * hz(root + 12) * t)) * np.minimum(1, t / .008) * np.exp(-t * 6), t0 + k * bt, .1)
     if b % 4 == 3 or b == 0:   # күшею
-        d = bt * 2; t = T(d); add(flt(rng.standard_normal(len(t)), 3500, "highpass") * (t / d) ** 2.5, t0 + bar - d, .16, 0, .3)
+        d = bt * 2; t = T(d); add(flt(rng.standard_normal(len(t)), 3500, "highpass") * (t / d) ** 2.5, t0 + bar - d, .07, 0, .3)
 d = np.exp(-T(1.6) * 3.2)[:, None] * rng.standard_normal((int(1.6 * SR), 2)); W = np.stack([fftconvolve(wet[:, c], flt(d[:, c], 5200, "lowpass"))[:n] for c in (0, 1)], 1); W /= max(1e-9, np.abs(W).max()) / .3
 o = (dry * np.where(True, duck, 1)[:, None] * .9 + dry * .1) + W; t = np.arange(n) / SR
+o = np.stack([flt(o[:, c], 48, "highpass") for c in (0, 1)], 1)   # гуіл болмасын
 o *= np.minimum(1, np.minimum(t / .05, (dur - t) / .9))[:, None]; o = np.tanh(o / np.percentile(np.abs(o), 99.7) * .95) * .82
 p = pathlib.Path(__file__).resolve().parent.parent / "public/music.wav"
 with wave.open(str(p), "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((o * 32767).astype(np.int16).tobytes())
