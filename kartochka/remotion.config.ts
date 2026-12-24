@@ -6,8 +6,10 @@
  */
 
 import { Config } from "@remotion/cli/config";
+import { browserExecutable } from "./tools/brauzer.mjs";
 
 Config.setRspack(true);
 Config.setVideoImageFormat("jpeg");
 Config.setOverwriteOutput(true);
 Config.setDefaultPremountInSeconds(2);
+if (browserExecutable) Config.setBrowserExecutable(browserExecutable);

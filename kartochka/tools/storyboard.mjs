@@ -1,6 +1,7 @@
 // Раскадровка: әр сахнадан кадр → бір сурет.  node tools/storyboard.mjs out.jpg
 import { bundle } from "@remotion/bundler";
 import { renderStill, selectComposition } from "@remotion/renderer";
+import { browserExecutable } from "./brauzer.mjs";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -25,11 +26,11 @@ for (const s of order) {
 const out = process.argv[2] || path.join(root, "storyboard.jpg");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sb-"));
 const serveUrl = await bundle({ entryPoint: path.join(root, "src/index.ts") });
-const composition = await selectComposition({ serveUrl, id: "Reel" });
+const composition = await selectComposition({ serveUrl, browserExecutable, id: "Reel" });
 const files = [];
 for (const [i, [s, t]] of shots.entries()) {
   const f = path.join(tmp, `${String(i).padStart(2, "0")}.png`);
-  await renderStill({ composition, serveUrl, output: f, frame: Math.round(t * 30), scale: 0.5 });
+  await renderStill({ composition, serveUrl, browserExecutable, output: f, frame: Math.round(t * 30), scale: 0.5 });
   files.push(f);
   console.log(s, t.toFixed(2));
 }
