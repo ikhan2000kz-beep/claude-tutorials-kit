@@ -1,3 +1,4 @@
-Inter, Caveat, JetBrains Mono, PT Serif — SIL Open Font License 1.1 (тегін, коммерциялық қолдануға болады).
+Inter, Caveat, JetBrains Mono, PT Serif, Rubik, Onest, Montserrat, Oswald, Nunito, Bitter, Lora — SIL Open Font License 1.1 (тегін, коммерциялық қолдануға болады).
 Дыбыс эффектілері remotion.media сайтынан tools/setup.sh арқылы жүктеледі. Музыка tools/music.py арқылы кодпен синтезделеді.
 Remotion: жеке адамдарға және 3 адамға дейінгі командаларға тегін (remotion.dev/license).
+Сахнадағы шағын суреттер (белгішелер): Lucide, ISC лицензиясы (тегін).
